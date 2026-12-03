@@ -1,7 +1,7 @@
 steps:
   - name: hashicorp/terraform:1.17.0
     id: terraform
-    dir: 'test and policy'
+    dir: 'terraform'
     entrypoint: sh
     env:
       - 'TF_VAR_project_id=$PROJECT_ID'
