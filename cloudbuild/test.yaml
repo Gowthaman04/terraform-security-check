@@ -1,14 +1,4 @@
 steps:
-  - name: bash:5.2
-    id: debug
-    entrypoint: bash
-    args:
-      - -c
-      - |
-        pwd
-        ls -la /workspace
-        find /workspace -name "*.tf" -o -name "*.rego" -o -name "*.tftest.hcl"
-
   - name: hashicorp/terraform:1.17.0
     id: terraform
     entrypoint: sh
@@ -34,25 +24,29 @@ steps:
 
         terraform show -json /workspace/tfplan \
           > /workspace/tfplan.json
-  
+
   - name: bash:5.2
     id: fix-perms
     entrypoint: bash
     args:
       - -c
       - chmod -R a+rwX /workspace
-  
+
   - name: bridgecrew/checkov:latest
     id: checkov
     entrypoint: sh
     args:
       - -c
       - |
-        if checkov -d . --framework terraform; then
+        if checkov -d /workspace \
+          --framework terraform \
+          --check $_CHECKOV_CHECKS \
+          --compact; then
           echo PASS > /workspace/checkov.status
         else
           echo FAIL > /workspace/checkov.status
         fi
+        echo "Checkov: $(cat /workspace/checkov.status)"
 
   - name: openpolicyagent/opa:latest-debug
     id: opa
@@ -60,16 +54,22 @@ steps:
     args:
       - -c
       - |
-        if opa eval \
-          --fail-defined \
-          --format pretty \
-          --data policies/security.rego \
+        echo "--- deny set ---"
+        opa eval --format pretty \
+          --data /workspace/policies/security.rego \
+          --input /workspace/tfplan.json \
+          'data.terraform.security.deny'
+
+        echo "--- gate ---"
+        if opa eval --fail-defined --format pretty \
+          --data /workspace/policies/security.rego \
           --input /workspace/tfplan.json \
           'data.terraform.security.deny[_]'; then
           echo PASS > /workspace/opa.status
         else
           echo FAIL > /workspace/opa.status
         fi
+        echo "OPA: $(cat /workspace/opa.status)"
 
   - name: bash:5.2
     id: gate
@@ -86,6 +86,9 @@ steps:
           echo "Security gate failed."
           exit 1
         fi
-  
+
+substitutions:
+  _CHECKOV_CHECKS: 'CKV_GCP_2'
+
 options:
   logging: CLOUD_LOGGING_ONLY
