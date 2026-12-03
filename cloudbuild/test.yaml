@@ -44,7 +44,6 @@ steps:
   
   - name: bridgecrew/checkov:latest
     id: checkov
-    dir: 'test and policy'
     entrypoint: sh
     args:
       - -c
@@ -57,7 +56,6 @@ steps:
 
   - name: openpolicyagent/opa:latest-debug
     id: opa
-    dir: 'test and policy'
     entrypoint: sh
     args:
       - -c
