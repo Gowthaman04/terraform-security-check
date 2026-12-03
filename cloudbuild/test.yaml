@@ -1,4 +1,14 @@
 steps:
+  - name: bash:5.2
+    id: debug
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        pwd
+        ls -la /workspace
+        find /workspace -name "*.tf" -o -name "*.rego" -o -name "*.tftest.hcl"
+
   - name: hashicorp/terraform:1.17.0
     id: terraform
     dir: 'terraform'
@@ -71,15 +81,6 @@ steps:
           exit 1
         fi
     
-  - name: bash:5.2
-    id: debug
-    entrypoint: bash
-    args:
-      - -c
-      - |
-        pwd
-        ls -la /workspace
-        find /workspace -name "*.tf" -o -name "*.rego" -o -name "*.tftest.hcl"
-
+  
 options:
   logging: CLOUD_LOGGING_ONLY
