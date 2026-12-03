@@ -1,7 +1,8 @@
-
 steps:
   - name: hashicorp/terraform:1.17.0
-    entrypoint: bash
+    id: terraform
+    dir: 'test and policy'
+    entrypoint: sh
     env:
       - 'TF_VAR_project_id=$PROJECT_ID'
       - 'TF_VAR_region=us-central1'
@@ -26,17 +27,21 @@ steps:
           > /workspace/tfplan.json
 
   - name: bridgecrew/checkov:latest
-    entrypoint: bash
+    id: checkov
+    dir: 'test and policy'
+    entrypoint: sh
     args:
       - -c
       - |
-        if checkov -d /workspace --framework terraform; then
+        if checkov -d . --framework terraform; then
           echo PASS > /workspace/checkov.status
         else
           echo FAIL > /workspace/checkov.status
         fi
 
-  - name: openpolicyagent/opa:latest
+  - name: openpolicyagent/opa:latest-debug
+    id: opa
+    dir: 'test and policy'
     entrypoint: sh
     args:
       - -c
@@ -44,7 +49,7 @@ steps:
         if opa eval \
           --fail-defined \
           --format pretty \
-          --data /workspace/policies/security.rego \
+          --data policies/security.rego \
           --input /workspace/tfplan.json \
           'data.terraform.security.deny[_]'; then
           echo PASS > /workspace/opa.status
@@ -53,6 +58,7 @@ steps:
         fi
 
   - name: bash:5.2
+    id: gate
     entrypoint: bash
     args:
       - -c
