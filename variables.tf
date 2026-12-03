@@ -15,5 +15,5 @@ variable "ssh_source_range" {
   description = "Allowed source range for SSH"
   type        = string
 
-  default = "0.0.0.0/0"
+  default = "10.10.0.0/24"
 }
