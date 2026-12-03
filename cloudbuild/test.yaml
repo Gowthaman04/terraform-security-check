@@ -34,7 +34,14 @@ steps:
 
         terraform show -json /workspace/tfplan \
           > /workspace/tfplan.json
-
+  
+  - name: bash:5.2
+    id: fix-perms
+    entrypoint: bash
+    args:
+      - -c
+      - chmod -R a+rwX /workspace
+  
   - name: bridgecrew/checkov:latest
     id: checkov
     dir: 'test and policy'
