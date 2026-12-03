@@ -77,6 +77,8 @@ steps:
     args:
       - -c
       - |
+        echo "Checkov: $(cat /workspace/checkov.status 2>/dev/null || echo MISSING)"
+        echo "OPA:     $(cat /workspace/opa.status 2>/dev/null || echo MISSING)"
         if grep -qx PASS /workspace/checkov.status &&
            grep -qx PASS /workspace/opa.status; then
           echo "All security gates passed."
@@ -84,7 +86,6 @@ steps:
           echo "Security gate failed."
           exit 1
         fi
-    
   
 options:
   logging: CLOUD_LOGGING_ONLY
